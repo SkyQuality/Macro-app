@@ -114,6 +114,11 @@ public class SetupActivity extends Activity {
         item("Niet storen-toegang", "Voor de acties \"Niet storen\" en belmodus", nm.isNotificationPolicyAccessGranted(), new Runnable() {
             @Override public void run() { startSafe(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }
         });
+        String acc = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        item("Toegankelijkheid", "Voor de actie \"App geforceerd stoppen\". Grijs? App-info \\u2192 \\u22ee \\u2192 \"Beperkte instellingen toestaan\"",
+                acc != null && acc.contains(pkg + "/"), new Runnable() {
+                    @Override public void run() { startSafe(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+                });
         item("Systeeminstellingen wijzigen", "Voor helderheid en scherm-timeout", Settings.System.canWrite(this), new Runnable() {
             @Override public void run() {
                 startSafe(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + pkg)));

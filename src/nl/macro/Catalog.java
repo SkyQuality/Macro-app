@@ -96,6 +96,10 @@ public final class Catalog {
                 choice("state", "Wifi", a("off", "on", "toggle"), a("Uit", "Aan", "Wisselen"))));
         add(new Def(ACTION, "a_app", "Apps en media", "App openen", "Kies uit je geïnstalleerde apps",
                 f(APP, "app", "App", "")));
+        add(new Def(ACTION, "a_close", "Apps en media", "App sluiten", "Naar startscherm en app op de achtergrond stoppen",
+                f(APP, "app", "App", "")));
+        add(new Def(ACTION, "a_forcestop", "Apps en media", "App geforceerd stoppen", "Via toegankelijkheid (zie Instellen)",
+                f(APP, "app", "App", "")));
         add(new Def(ACTION, "a_media", "Apps en media", "Media bedienen", "Afspelen, pauzeren, volgende, vorige",
                 choice("key", "Knop", a("playpause", "play", "pause", "next", "previous"),
                         a("Afspelen / pauzeren", "Afspelen", "Pauzeren", "Volgende", "Vorige"))));
@@ -202,7 +206,7 @@ public final class Catalog {
                 return choiceLabel(d, "op", it.optString("op")) + " " + it.optString("pct") + "%";
             case "c_time":
                 return it.optString("from") + " – " + it.optString("to");
-            case "a_app":
+            case "a_app": case "a_close": case "a_forcestop":
                 return or(it.optString("appName"), "Nog geen app gekozen");
             case "a_volume":
                 return it.optString("pct") + "%";
