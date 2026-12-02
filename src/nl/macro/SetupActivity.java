@@ -115,7 +115,7 @@ public class SetupActivity extends Activity {
             @Override public void run() { startSafe(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }
         });
         String acc = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        item("Toegankelijkheid", "Voor de actie \"App geforceerd stoppen\". Grijs? App-info \\u2192 \\u22ee \\u2192 \"Beperkte instellingen toestaan\"",
+        item("Toegankelijkheid", "Voor de actie \"App geforceerd stoppen\". Grijs? App-info → ⋮ → \"Beperkte instellingen toestaan\"",
                 acc != null && acc.contains(pkg + "/"), new Runnable() {
                     @Override public void run() { startSafe(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
                 });
