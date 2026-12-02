@@ -158,6 +158,23 @@ public final class Updater {
         });
     }
 
+    static byte[] download(String url) throws Exception {
+        HttpURLConnection con = (HttpURLConnection) new URL(url + (url.contains("?") ? "&" : "?") + "t=" + System.currentTimeMillis()).openConnection();
+        con.setConnectTimeout(15000);
+        con.setReadTimeout(30000);
+        con.setUseCaches(false);
+        con.setInstanceFollowRedirects(true);
+        if (con.getResponseCode() != 200) throw new Exception("download gaf " + con.getResponseCode());
+        InputStream in = con.getInputStream();
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] buf = new byte[65536];
+        int r;
+        while ((r = in.read(buf)) > 0) bo.write(buf, 0, r);
+        in.close();
+        con.disconnect();
+        return bo.toByteArray();
+    }
+
     public static void install(final Activity a, final JSONObject info) {
         if (!a.getPackageManager().canRequestPackageInstalls()) {
             Toast.makeText(a, "Sta \"Onbekende apps installeren\" toe en tik daarna opnieuw op Bijwerken", Toast.LENGTH_LONG).show();
@@ -178,22 +195,22 @@ public final class Updater {
                 String err = null;
                 try {
                     File f = new File(a.getCacheDir(), "update.apk");
-                    HttpURLConnection con = (HttpURLConnection) new URL(info.getString("apk")).openConnection();
-                    con.setConnectTimeout(15000);
-                    con.setReadTimeout(30000);
-                    con.setInstanceFollowRedirects(true);
-                    if (con.getResponseCode() != 200) throw new Exception("download gaf " + con.getResponseCode());
-                    InputStream in = con.getInputStream();
-                    ByteArrayOutputStream bo = new ByteArrayOutputStream();
                     byte[] buf = new byte[65536];
                     int r;
-                    while ((r = in.read(buf)) > 0) bo.write(buf, 0, r);
-                    in.close();
-                    con.disconnect();
-                    byte[] apk = bo.toByteArray();
-                    // De APK staat in de repository als base64-tekst (.b64)
-                    if (info.getString("apk").endsWith(".b64")) {
-                        apk = android.util.Base64.decode(new String(apk, StandardCharsets.US_ASCII), android.util.Base64.DEFAULT);
+                    byte[] apk;
+                    org.json.JSONArray parts = info.optJSONArray("parts");
+                    if (parts != null && parts.length() > 0) {
+                        // De APK staat in de repository als base64-tekst, verdeeld over delen
+                        StringBuilder sb = new StringBuilder();
+                        for (int i = 0; i < parts.length(); i++) {
+                            sb.append(new String(download(parts.getString(i)), StandardCharsets.US_ASCII));
+                        }
+                        apk = android.util.Base64.decode(sb.toString(), android.util.Base64.DEFAULT);
+                    } else {
+                        apk = download(info.getString("apk"));
+                        if (info.getString("apk").endsWith(".b64")) {
+                            apk = android.util.Base64.decode(new String(apk, StandardCharsets.US_ASCII), android.util.Base64.DEFAULT);
+                        }
                     }
                     OutputStream out = new FileOutputStream(f);
                     out.write(apk);
