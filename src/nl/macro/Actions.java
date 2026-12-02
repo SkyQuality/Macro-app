@@ -55,6 +55,18 @@ public final class Actions {
             }
             case "a_app":
                 return openApp(c, a.optString("app"), a.optString("appName"));
+            case "a_close": {
+                String pkg = a.optString("app");
+                if (pkg.isEmpty()) return "geen app gekozen";
+                Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                c.startActivity(home);
+                Thread.sleep(800);
+                ((android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).killBackgroundProcesses(pkg);
+                return null;
+            }
+            case "a_forcestop":
+                return ForceStopService.stop(c, a.optString("app"));
             case "a_media": {
                 AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
                 int code;
