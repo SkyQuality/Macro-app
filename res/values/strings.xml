@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acc_desc">Wordt alleen gebruikt door de actie \"App geforceerd stoppen\": Macro\'s opent dan de app-info en tikt zelf op \"Geforceerd stoppen\". Verder leest of doet de app niets.</string>
+</resources>
