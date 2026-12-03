@@ -83,10 +83,27 @@ public final class Actions {
                 return null;
             }
             case "a_volume": {
+                if (!"no".equals(a.optString("skipdnd")) && Engine.dndOn(c)) {
+                    Store.log(c, "  Volume overgeslagen: Niet storen staat aan");
+                    return null;
+                }
                 AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-                int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                String st = a.optString("stream");
+                int stream = "notification".equals(st) ? AudioManager.STREAM_NOTIFICATION
+                        : "ring".equals(st) ? AudioManager.STREAM_RING
+                        : "alarm".equals(st) ? AudioManager.STREAM_ALARM : AudioManager.STREAM_MUSIC;
+                int max = am.getStreamMaxVolume(stream);
                 int pct = clamp(Catalog.parseInt(a.optString("pct"), 70), 0, 100);
-                am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(max * pct / 100f), 0);
+                int vol = Math.round(max * pct / 100f);
+                if (vol == 0 && (stream == AudioManager.STREAM_NOTIFICATION || stream == AudioManager.STREAM_RING)) {
+                    int min = android.os.Build.VERSION.SDK_INT >= 28 ? am.getStreamMinVolume(stream) : 0;
+                    vol = Math.max(vol, min);
+                }
+                try {
+                    am.setStreamVolume(stream, vol, 0);
+                } catch (SecurityException e) {
+                    return "geen toestemming (geef Niet storen-toegang in Instellen)";
+                }
                 return null;
             }
             case "a_dnd": {
