@@ -54,6 +54,14 @@ public final class Engine {
                     }
                 }
 
+                // Scherm uit met vertraging: alleen uitvoeren als het scherm dan nog steeds uit is.
+                if ("screen".equals(type) && "screen".equals(t.optString("type")) && "off".equals(ev.optString("state"))
+                        && matches(t, ev) && Catalog.parseInt(t.optString("delay"), 0) > 0) {
+                    scheduleScreenOff(c, m.optString("id"), Catalog.parseInt(t.optString("delay"), 0));
+                    started++;
+                    break;
+                }
+
                 if (type.equals(t.optString("type")) && matches(t, ev)) {
                     run(c, m, true, Catalog.title(t));
                     started++;
@@ -152,6 +160,36 @@ public final class Engine {
         return true;
     }
 
+    private static volatile long screenOffAt = 0;
+    private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** Onthoudt wanneer het scherm uitging; een eerder geplande "scherm uit"-macro vervalt bij scherm aan. */
+    public static void screenChanged(boolean on) {
+        screenOffAt = on ? 0 : System.currentTimeMillis();
+    }
+
+    static void scheduleScreenOff(final Context c, final String id, int sec) {
+        final long token = screenOffAt;
+        H.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+                if (token == 0 || screenOffAt != token || pm.isInteractive()) {
+                    Store.log(c, "Overgeslagen: scherm weer aan");
+                    return;
+                }
+                JSONObject m = Store.find(c, id);
+                if (m != null && m.optBoolean("enabled", true)) run(c, m, true, "Scherm uit (vertraagd)");
+            }
+        }, Math.min(sec, 3600) * 1000L);
+    }
+
+    public static boolean dndOn(Context c) {
+        android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        int f = nm.getCurrentInterruptionFilter();
+        return f != android.app.NotificationManager.INTERRUPTION_FILTER_ALL && f != android.app.NotificationManager.INTERRUPTION_FILTER_UNKNOWN;
+    }
+
     static boolean condition(Context c, JSONObject k) {
         String t = k.optString("type");
         boolean yes = !"no".equals(k.optString("state"));
@@ -175,6 +213,10 @@ public final class Engine {
             }
             case "c_charging":
                 return isCharging(c) == yes;
+            case "c_screen":
+                return ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive() == yes;
+            case "c_dnd":
+                return dndOn(c) == yes;
             case "c_battery": {
                 int lvl = batteryPct(c);
                 int pct = Catalog.parseInt(k.optString("pct"), 50);
