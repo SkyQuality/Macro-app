@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
         if (getIntent() != null && getIntent().getBooleanExtra("update", false)) {
             getIntent().removeExtra("update");
             Updater.prompt(this, false);
-        } else if (System.currentTimeMillis() - Store.prefs(this).getLong("upd_last", 0) > Updater.INTERVAL) {
+        } else if (System.currentTimeMillis() - Store.prefs(this).getLong("upd_last", 0) > Updater.OPEN_INTERVAL) {
             Updater.prompt(this, true);
         }
     }
