@@ -179,7 +179,7 @@ public final class Engine {
                     return;
                 }
                 JSONObject m = Store.find(c, id);
-                if (m != null && m.optBoolean("enabled", true)) run(c, m, true, "Scherm uit (vertraagd)");
+                if (m != null && m.optBoolean("enabled", true)) Engine.run(c, m, true, "Scherm uit (vertraagd)");
             }
         }, Math.min(sec, 3600) * 1000L);
     }
