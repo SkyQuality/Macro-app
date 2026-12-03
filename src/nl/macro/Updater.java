@@ -37,7 +37,9 @@ public final class Updater {
     public static final String REPO = "SkyQuality/Macro-app";
     static final String VERSION_URL = "https://raw.githubusercontent.com/" + REPO + "/main/version.json";
     static final String CH_UPDATE = "updates";
-    static final long INTERVAL = 12 * 60 * 60 * 1000L;
+    static final long INTERVAL = 3 * 60 * 60 * 1000L;
+    /** Bij openen van de app: hooguit eens per 10 minuten controleren. */
+    static final long OPEN_INTERVAL = 10 * 60 * 1000L;
 
     public interface Cb {
         /** info == null en error == null: je hebt de nieuwste versie. */
@@ -103,7 +105,7 @@ public final class Updater {
         }).start();
     }
 
-    /** Automatische check (max. eens per 12 uur); toont een melding bij een update. */
+    /** Automatische check (max. eens per 3 uur); toont een melding bij een update. */
     public static void autoCheck(final Context ctx) {
         final Context c = ctx.getApplicationContext();
         long last = Store.prefs(c).getLong("upd_last", 0);
