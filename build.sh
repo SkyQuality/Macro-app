@@ -9,9 +9,15 @@ rm -rf build && mkdir -p build/gen build/classes
 aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -I "$JAR" \
   --min-sdk-version 26 --target-sdk-version 28 -F build/app.unaligned.apk
 
-javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$JAR" \
-  -d build/classes $(find src build/gen -name '*.java') 2>&1 | grep -v "^warning\|bootstrap\|^Note:\|^1 warning\|^[0-9]* warnings" || true
-test -f build/classes/nl/macro/MainActivity.class
+# Stopt bij elke compileerfout (geen half gebouwde APK meer)
+if ! javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath "$JAR" \
+  -d build/classes $(find src build/gen -name '*.java') > build/javac.log 2>&1; then
+  grep -v "JAVA_OPTIONS\|JAVA_TOOL_OPTIONS" build/javac.log; echo "BOUWEN MISLUKT"; exit 1
+fi
+# Elke bronklasse moet in de build zitten
+for f in src/nl/macro/*.java; do
+  n=$(basename "$f" .java); test -f "build/classes/nl/macro/$n.class" || { echo "Ontbreekt: $n"; exit 1; }
+done
 
 dalvik-exchange --dex --min-sdk-version=26 --output=build/classes.dex build/classes
 (cd build && aapt add app.unaligned.apk classes.dex >/dev/null)
