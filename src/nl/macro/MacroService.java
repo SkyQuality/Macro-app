@@ -135,9 +135,11 @@ public class MacroService extends Service {
                     break;
                 }
                 case Intent.ACTION_SCREEN_ON:
+                    Engine.screenChanged(true);
                     Engine.fire(c, "screen", Engine.ev("state", "on"));
                     break;
                 case Intent.ACTION_SCREEN_OFF:
+                    Engine.screenChanged(false);
                     Engine.fire(c, "screen", Engine.ev("state", "off"));
                     break;
                 case Intent.ACTION_USER_PRESENT:
