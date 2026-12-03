@@ -64,7 +64,8 @@ public final class Catalog {
         add(new Def(TRIGGER, "battery_low", "Telefoon", "Accu onder X%", "Eén keer per daling",
                 num("pct", "Percentage", "20")));
         add(new Def(TRIGGER, "screen", "Telefoon", "Scherm aan / uit / ontgrendeld", "Reageert op het scherm",
-                choice("state", "Wanneer", a("on", "off", "unlocked"), a("Scherm aan", "Scherm uit", "Ontgrendeld"))));
+                choice("state", "Wanneer", a("on", "off", "unlocked"), a("Scherm aan", "Scherm uit", "Ontgrendeld")),
+                num("delay", "Bij scherm uit: pas na X seconden (0 = direct)", "0")));
         add(new Def(TRIGGER, "boot", "Telefoon", "Opstarten voltooid", "Na herstart van de telefoon"));
         add(new Def(TRIGGER, "call", "Telefoon", "Inkomend gesprek", "Als de telefoon overgaat"));
         add(new Def(TRIGGER, "notification", "Telefoon", "Melding van app ontvangen", "Optioneel: tekst bevat …",
@@ -86,6 +87,10 @@ public final class Catalog {
                 choice("state", "Status", a("yes", "no"), a("Aan de lader", "Niet aan de lader"))));
         add(new Def(CONDITION, "c_battery", "Telefoon", "Accuniveau", "",
                 choice("op", "Accu", a("below", "above"), a("Onder", "Boven")), num("pct", "Percentage", "50")));
+        add(new Def(CONDITION, "c_screen", "Telefoon", "Scherm staat aan / uit", "",
+                choice("state", "Scherm", a("yes", "no"), a("Aan", "Uit"))));
+        add(new Def(CONDITION, "c_dnd", "Telefoon", "Niet storen staat aan / uit", "",
+                choice("state", "Niet storen", a("no", "yes"), a("Uit", "Aan"))));
         add(new Def(CONDITION, "c_time", "Tijd", "Tussen twee tijden", "",
                 f(TIME, "from", "Van", "22:00"), f(TIME, "to", "Tot", "07:00")));
 
@@ -103,8 +108,10 @@ public final class Catalog {
         add(new Def(ACTION, "a_media", "Apps en media", "Media bedienen", "Afspelen, pauzeren, volgende, vorige",
                 choice("key", "Knop", a("playpause", "play", "pause", "next", "previous"),
                         a("Afspelen / pauzeren", "Afspelen", "Pauzeren", "Volgende", "Vorige"))));
-        add(new Def(ACTION, "a_volume", "Apps en media", "Mediavolume instellen", "Bijv. 70% in de auto",
-                num("pct", "Volume (%)", "70")));
+        add(new Def(ACTION, "a_volume", "Geluid en scherm", "Volume instellen", "Media, meldingen, beltoon of wekker",
+                choice("stream", "Welk volume", a("music", "notification", "ring", "alarm"), a("Media", "Meldingen", "Beltoon", "Wekker")),
+                num("pct", "Volume (%)", "70"),
+                choice("skipdnd", "Als Niet storen aan staat", a("yes", "no"), a("Overslaan", "Toch instellen"))));
         add(new Def(ACTION, "a_dnd", "Geluid en scherm", "Niet storen aan / uit", "Na eenmalige toestemming",
                 choice("mode", "Niet storen", a("priority", "none", "off"), a("Aan: alleen prioriteit", "Aan: totale stilte", "Uit"))));
         add(new Def(ACTION, "a_ringer", "Geluid en scherm", "Beltoon: normaal / trillen", "Wisselt de belmodus",
@@ -187,6 +194,11 @@ public final class Catalog {
                 return choiceLabel(d, "dir", it.optString("dir")) + " · " + it.optString("radius") + " m";
             case "time":
                 return it.optString("time") + " · " + days(it.optString("days"));
+            case "screen": {
+                String s = choiceLabel(d, "state", it.optString("state"));
+                int dl = parseInt(it.optString("delay"), 0);
+                return "off".equals(it.optString("state")) && dl > 0 ? s + " · na " + dl + " sec" : s;
+            }
             case "battery_low":
                 return "Onder " + it.optString("pct") + "%";
             case "notification": {
@@ -208,8 +220,13 @@ public final class Catalog {
                 return it.optString("from") + " – " + it.optString("to");
             case "a_app": case "a_close": case "a_forcestop":
                 return or(it.optString("appName"), "Nog geen app gekozen");
-            case "a_volume":
-                return it.optString("pct") + "%";
+            case "a_volume": {
+                String st = it.optString("stream");
+                String s = choiceLabel(d, "stream", st.isEmpty() ? "music" : st) + " " + it.optString("pct") + "%";
+                return "no".equals(it.optString("skipdnd")) ? s : s + " · niet bij Niet storen";
+            }
+            case "c_screen": case "c_dnd":
+                return choiceLabel(d, "state", it.optString("state"));
             case "a_brightness":
                 return "auto".equals(it.optString("mode")) ? "Automatisch" : it.optString("pct") + "%";
             case "a_timeout": case "a_wait":
